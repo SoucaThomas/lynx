@@ -1,0 +1,19 @@
+{
+  // clangd reads compile_commands.json from the workspace root. The query-driver
+  // glob authorises clangd to run the arm-none-eabi-gcc named there so it can
+  // extract the cross-toolchain's built-in headers (stdint.h, etc.). Without
+  // this, clangd falls back to host headers and flags uint32_t / system headers.
+  "clangd.arguments": [
+    "--query-driver=/nix/store/**/arm-none-eabi-*",
+    "--background-index",
+    "--header-insertion=never",
+    "--clang-tidy"
+  ],
+  // Avoid duplicate diagnostics if the Microsoft C/C++ extension is also present;
+  // clangd is the language server for this project.
+  "C_Cpp.intelliSenseEngine": "disabled",
+  "files.associations": {
+    "*.h": "c",
+    "*.ld": "ld"
+  }
+}

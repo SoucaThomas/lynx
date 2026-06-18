@@ -1,0 +1,15 @@
+# Build output
+/build/
+
+# libopencm3 builds artifacts in-tree (submodule); don't track them
+third_party/libopencm3/lib/*.a
+third_party/libopencm3/**/*.o
+third_party/libopencm3/**/*.d
+
+# clangd index DB: contains absolute, machine-specific (nix-store) paths
+/compile_commands.json
+.cache/
+
+# Editor / OS
+*.swp
+.DS_Store
