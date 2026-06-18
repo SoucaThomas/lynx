@@ -83,7 +83,7 @@ OPENOCD       := openocd
 OPENOCD_FLAGS := -f interface/stlink.cfg -f target/stm32f4x.cfg
 
 # ---- Top-level targets -----------------------------------------------------
-.PHONY: all bin hex size flash debug gdb clean distclean libopencm3
+.PHONY: all bin hex size flash debug gdb clean distclean libopencm3 format format-check
 
 all: $(BUILD)/$(TARGET).elf bin hex size
 
@@ -138,6 +138,21 @@ compile_commands.json: $(SOURCES) Makefile
 	    "$(CURDIR)" "$(CURDIR)/$$f" "$(CC_ABS)" "$(CFLAGS)" "$(CURDIR)/$$f" >> $@; \
 	done
 	@printf '\n]\n' >> $@
+
+# ---- Formatting (clang-format, src/ only; third_party keeps upstream style) -
+CLANG_FORMAT := clang-format
+# All first-party C sources/headers, including the drivers/ and tasks/ subdirs.
+FORMAT_FILES := $(wildcard $(SRC_DIR)/*.c)         $(wildcard $(SRC_DIR)/*.h) \
+                $(wildcard $(SRC_DIR)/drivers/*.c) $(wildcard $(SRC_DIR)/drivers/*.h) \
+                $(wildcard $(SRC_DIR)/tasks/*.c)   $(wildcard $(SRC_DIR)/tasks/*.h)
+
+# Rewrite files in place to match .clang-format.
+format:
+	$(CLANG_FORMAT) -i $(FORMAT_FILES)
+
+# Fail (non-zero exit) if anything is unformatted — for CI / pre-commit.
+format-check:
+	$(CLANG_FORMAT) --dry-run --Werror $(FORMAT_FILES)
 
 # ---- Clean -----------------------------------------------------------------
 clean:

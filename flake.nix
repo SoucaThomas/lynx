@@ -22,11 +22,14 @@
           # openocd flashes/debugs over the ST-Link v2 (no separate stlink pkg
           # needed; it is also unsupported on aarch64-darwin).
           # python3 is required by libopencm3's `scripts/irq2nvic_h` codegen step.
+          # clang-tools provides clang-format (pinned via the flake so `make
+          # format` is reproducible) and the clangd used for IDE indexing.
           packages = with pkgs; [
             gcc-arm-embedded
             gnumake
             openocd
             python3
+            clang-tools
           ];
 
           shellHook = ''
@@ -35,6 +38,7 @@
             echo "  make            - build firmware (build/lynx.elf, .bin, .hex)"
             echo "  make flash       - flash via OpenOCD + ST-Link v2"
             echo "  make debug       - start OpenOCD GDB server"
+            echo "  make format      - clang-format src/ in place"
           '';
         };
       });
