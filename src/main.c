@@ -1,4 +1,5 @@
 #include "FreeRTOS.h"
+#include "drivers/imu/imu.h"
 #include "task.h"
 
 #include "drivers/clock/clock.h"
@@ -8,6 +9,11 @@
 int main(void) {
     clock_init();
     led_init();
+
+    if (imu_init() != IMU_OK) {
+        for (;;)
+            __asm__ volatile("bkpt 0");
+    }
 
     blink_start();
 
