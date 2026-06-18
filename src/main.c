@@ -1,22 +1,20 @@
-#include <libopencm3/stm32/gpio.h>
-#include <libopencm3/stm32/rcc.h>
+#include "FreeRTOS.h"
+#include "task.h"
 
-static void delay(volatile uint32_t loops) {
-    while (loops--) {
-        __asm__ volatile("nop");
-    }
-}
+#include "drivers/clock/clock.h"
+#include "drivers/led/led.h"
+#include "tasks/blink.h"
 
 int main(void) {
-    rcc_clock_setup_pll(&rcc_hse_25mhz_3v3[RCC_CLOCK_3V3_96MHZ]);
+    clock_init();
+    led_init();
 
-    rcc_periph_clock_enable(RCC_GPIOC);
-    gpio_mode_setup(GPIOC, GPIO_MODE_OUTPUT, GPIO_PUPD_NONE, GPIO13);
+    blink_start();
 
+    vTaskStartScheduler();
+
+    // Only reached if the kernel couldn't allocate the idle/timer task.
     for (;;) {
-        gpio_toggle(GPIOC, GPIO13);
-        delay(3000000);
+        __asm__ volatile("bkpt 0");
     }
-
-    return 0;
 }

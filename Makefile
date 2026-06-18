@@ -57,11 +57,11 @@ LDFLAGS := $(ARCH_FLAGS) \
 LDLIBS := -lopencm3_stm32f4
 
 # ---- Sources ---------------------------------------------------------------
-SOURCES := $(wildcard $(SRC_DIR)/*.c) $(wildcard $(SRC_DIR)/drivers/*.c) $(wildcard $(SRC_DIR)/tasks/*.c)
+SOURCES := $(wildcard $(SRC_DIR)/*.c) \
+           $(wildcard $(SRC_DIR)/drivers/*.c) $(wildcard $(SRC_DIR)/drivers/*/*.c) \
+           $(wildcard $(SRC_DIR)/tasks/*.c)
 
-# FreeRTOS is wired up but off until FreeRTOSConfig.h and the tasks land.
-# Build with `make USE_FREERTOS=1` once src/FreeRTOSConfig.h exists.
-USE_FREERTOS ?= 0
+USE_FREERTOS ?= 1
 ifeq ($(USE_FREERTOS),1)
   CFLAGS += -I$(FREERTOS_DIR)/include \
             -I$(FREERTOS_DIR)/portable/GCC/ARM_CM4F
@@ -142,9 +142,10 @@ compile_commands.json: $(SOURCES) Makefile
 # ---- Formatting (clang-format, src/ only; third_party keeps upstream style) -
 CLANG_FORMAT := clang-format
 # All first-party C sources/headers, including the drivers/ and tasks/ subdirs.
-FORMAT_FILES := $(wildcard $(SRC_DIR)/*.c)         $(wildcard $(SRC_DIR)/*.h) \
-                $(wildcard $(SRC_DIR)/drivers/*.c) $(wildcard $(SRC_DIR)/drivers/*.h) \
-                $(wildcard $(SRC_DIR)/tasks/*.c)   $(wildcard $(SRC_DIR)/tasks/*.h)
+FORMAT_FILES := $(wildcard $(SRC_DIR)/*.c)           $(wildcard $(SRC_DIR)/*.h) \
+                $(wildcard $(SRC_DIR)/drivers/*.c)   $(wildcard $(SRC_DIR)/drivers/*.h) \
+                $(wildcard $(SRC_DIR)/drivers/*/*.c) $(wildcard $(SRC_DIR)/drivers/*/*.h) \
+                $(wildcard $(SRC_DIR)/tasks/*.c)     $(wildcard $(SRC_DIR)/tasks/*.h)
 
 # Rewrite files in place to match .clang-format.
 format:
