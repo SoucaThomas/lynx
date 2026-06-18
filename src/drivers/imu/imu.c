@@ -21,6 +21,8 @@ imu_status_t imu_init(void) {
         return IMU_ERR_WHOAMI;
     }
 
+    imu_write_reg(MPU6500_REG_PWR_MGMT_1, 0x00);
+
     return IMU_OK;
 }
 
@@ -29,4 +31,25 @@ uint8_t imu_read_reg(uint8_t reg) {
     i2c_transfer7(I2C1, MPU6500_ADDR, &reg, 1, &val, 1);
 
     return val;
+}
+
+void imu_write_reg(uint8_t reg, uint8_t val) {
+    uint8_t buf[2] = {reg, val};
+    i2c_transfer7(I2C1, MPU6500_ADDR, buf, 2, NULL, 0);
+}
+
+void imu_read_sample(imu_sample_t *out) {
+    uint8_t reg = MPU6500_ACCEL_XOUT_H;
+    uint8_t buf[14];
+    i2c_transfer7(I2C1, MPU6500_ADDR, &reg, 1, buf, sizeof(buf));
+
+    out->ax = (int16_t)((buf[0] << 8) | buf[1]);
+    out->ay = (int16_t)((buf[2] << 8) | buf[3]);
+    out->az = (int16_t)((buf[4] << 8) | buf[5]);
+    // buf[6..7] = temperature — no field for it in imu_sample_t, skip.
+    out->gx = (int16_t)((buf[8] << 8) | buf[9]);
+    out->gy = (int16_t)((buf[10] << 8) | buf[11]);
+    out->gz = (int16_t)((buf[12] << 8) | buf[13]);
+
+    out->timestamp = 0; // TODO
 }
