@@ -1,6 +1,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
+#include "banner.h"
 #include "drivers/clock/clock.h"
 #include "drivers/imu/imu.h"
 #include "drivers/led/led.h"
@@ -18,8 +19,9 @@ int main(void) {
     clock_init();
     led_init();
     uart_init();
+    delay_ms(2000);
     pwm_init(); // early: drives throttle to minimum, surfaces neutral
-    printu(C_BOLD C_GREEN "lynx boot" C_RESET "\n");
+    print_banner();
 
     if (imu_init() != IMU_OK) {
         printu(C_RED "imu init failed" C_RESET "\n");

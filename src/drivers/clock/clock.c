@@ -1,5 +1,6 @@
 #include "clock.h"
 
+#include <libopencm3/cm3/dwt.h>
 #include <libopencm3/stm32/flash.h>
 #include <libopencm3/stm32/rcc.h>
 
@@ -34,4 +35,14 @@ void clock_init(void) {
     rcc_ahb_frequency = 96000000;
     rcc_apb1_frequency = 48000000;
     rcc_apb2_frequency = 96000000;
+
+    // DWT cycle counter
+    dwt_enable_cycle_counter();
+}
+
+void delay_ms(uint32_t ms) {
+    uint32_t cycles = ms * (rcc_ahb_frequency / 1000u);
+    uint32_t start = dwt_read_cycle_counter();
+    while ((dwt_read_cycle_counter() - start) < cycles) {
+    }
 }
