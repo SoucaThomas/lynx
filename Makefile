@@ -59,7 +59,7 @@ LDLIBS := -lopencm3_stm32f4
 # ---- Sources ---------------------------------------------------------------
 SOURCES := $(wildcard $(SRC_DIR)/*.c) \
            $(wildcard $(SRC_DIR)/drivers/*.c) $(wildcard $(SRC_DIR)/drivers/*/*.c) \
-           $(wildcard $(SRC_DIR)/tasks/*.c)
+           $(wildcard $(SRC_DIR)/tasks/*.c) $(wildcard $(SRC_DIR)/tasks/*/*.c)
 
 USE_FREERTOS ?= 1
 ifeq ($(USE_FREERTOS),1)
@@ -162,7 +162,8 @@ CLANG_FORMAT := clang-format
 FORMAT_FILES := $(wildcard $(SRC_DIR)/*.c)           $(wildcard $(SRC_DIR)/*.h) \
                 $(wildcard $(SRC_DIR)/drivers/*.c)   $(wildcard $(SRC_DIR)/drivers/*.h) \
                 $(wildcard $(SRC_DIR)/drivers/*/*.c) $(wildcard $(SRC_DIR)/drivers/*/*.h) \
-                $(wildcard $(SRC_DIR)/tasks/*.c)     $(wildcard $(SRC_DIR)/tasks/*.h)
+                $(wildcard $(SRC_DIR)/tasks/*.c)     $(wildcard $(SRC_DIR)/tasks/*.h) \
+                $(wildcard $(SRC_DIR)/tasks/*/*.c)   $(wildcard $(SRC_DIR)/tasks/*/*.h)
 
 # Rewrite files in place to match .clang-format.
 format:

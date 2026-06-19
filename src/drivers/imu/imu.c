@@ -8,7 +8,7 @@ imu_status_t imu_init(void) {
     rcc_periph_clock_enable(RCC_I2C1);
 
     i2c_peripheral_disable(I2C1);
-    i2c_set_speed(I2C1, i2c_speed_sm_100k, 48);
+    i2c_set_speed(I2C1, i2c_speed_fm_400k, 48);
 
     rcc_periph_clock_enable(RCC_GPIOB);
     gpio_mode_setup(IMU_PORT, GPIO_MODE_AF, GPIO_PUPD_NONE, IMU_SCL_PIN | IMU_SDA_PIN);
@@ -22,6 +22,11 @@ imu_status_t imu_init(void) {
     }
 
     imu_write_reg(MPU6500_REG_PWR_MGMT_1, 0x00);
+    imu_write_reg(MPU6500_REG_CONFIG, 0x03);     // DLPF_CFG=3
+    imu_write_reg(MPU6500_REG_SMPLRT_DIV, 0x04); // 1 kHz / (1+4) = 200 Hz
+
+    imu_write_reg(MPU6500_REG_GYRO_CONFIG, 0x18);  // FS_SEL=3 → ±2000 dps
+    imu_write_reg(MPU6500_REG_ACCEL_CONFIG, 0x18); // AFS_SEL=3 → ±16 g
 
     return IMU_OK;
 }
@@ -52,4 +57,8 @@ void imu_read_sample(imu_sample_t *out) {
     out->gz = (int16_t)((buf[12] << 8) | buf[13]);
 
     out->timestamp = 0; // TODO
+}
+void imu_enable_data_ready_int(void) {
+    imu_write_reg(MPU6500_REG_INT_PIN_CFG, 0x10);
+    imu_write_reg(MPU6500_REG_INT_ENABLE, 0x01);
 }

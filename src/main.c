@@ -1,11 +1,17 @@
 #include "FreeRTOS.h"
-#include "drivers/imu/imu.h"
 #include "task.h"
 
 #include "drivers/clock/clock.h"
+#include "drivers/imu/imu.h"
 #include "drivers/led/led.h"
 #include "drivers/uart/uart.h"
+#include "shared_state.h"
 #include "tasks/blink.h"
+#include "tasks/control/control.h"
+#include "tasks/imu/imu_sampler.h"
+
+// The single definition of the global state the extern in shared_state.h refers to
+shared_state_t g_state;
 
 int main(void) {
     clock_init();
@@ -20,7 +26,11 @@ int main(void) {
             __asm__ volatile("bkpt 0");
     }
 
+    shared_state_init();
+
     blink_start();
+    task_imu_sampler_start();
+    control_start();
 
     vTaskStartScheduler();
 

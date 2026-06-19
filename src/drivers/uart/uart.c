@@ -84,16 +84,16 @@ static void putintu(int val, int base, bool is_signed) {
     unsigned u;
     int i = 0;
 
-    if (is_signed) {
+    if (is_signed && val < 0) {
         putcu('-');
-        u = (unsigned)(-(val + 1)) + 1u;
+        u = (unsigned)(-(val + 1)) + 1u; // negate safely, even for INT_MIN
     } else {
         u = (unsigned)val;
     }
 
     do {
         int d = u % (unsigned)base;
-        buf[i++] = (d < 10) ? ('0' + d) : ('a' + d + 10);
+        buf[i++] = (d < 10) ? ('0' + d) : ('a' + d - 10);
         u /= (unsigned)base;
     } while (u);
 
