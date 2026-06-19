@@ -13,9 +13,28 @@
 #include "tasks/imu/imu_sampler.h"
 #include "tasks/preflight/preflight.h"
 #include "tasks/radio/radio.h"
+#include "tasks/safety/safety.h"
+
+#include <libopencm3/stm32/rcc.h>
 
 // The single definition of the global state the extern in shared_state.h refers to
 shared_state_t g_state;
+
+// Print why the MCU last reset, then clear the flags. IWDG here means something
+// hung long enough that task_safety stopped kicking the watchdog.
+static void print_reset_cause(void) {
+    uint32_t csr = RCC_CSR;
+    if (csr & RCC_CSR_IWDGRSTF) {
+        printu(C_RED "reset: IWDG (a task hung)" C_RESET "\n");
+    } else if (csr & RCC_CSR_SFTRSTF) {
+        printu("reset: software\n");
+    } else if (csr & RCC_CSR_PINRSTF) {
+        printu("reset: pin/power\n");
+    } else {
+        printu("reset: 0x%x\n", (unsigned)(csr >> 24));
+    }
+    RCC_CSR |= RCC_CSR_RMVF; // clear for next boot
+}
 
 int main(void) {
     clock_init();
@@ -24,6 +43,7 @@ int main(void) {
     delay_ms(2000);
     pwm_init(); // early: drives throttle to minimum, surfaces neutral
     print_banner();
+    print_reset_cause();
 
     if (imu_init() != IMU_OK) {
         printu(C_RED "imu init failed" C_RESET "\n");
@@ -47,6 +67,7 @@ int main(void) {
     task_imu_sampler_start();
     control_start();
     radio_start();     // nRF24 RX: decode control frames → rc_cmd
+    safety_start();    // arm state, failsafe ladder, IWDG, motor kill
     preflight_start(); // DISARMED self-test: sweep the control surfaces once
 
     vTaskStartScheduler();
