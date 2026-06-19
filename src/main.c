@@ -66,9 +66,11 @@ int main(void) {
 
     task_imu_sampler_start();
     control_start();
-    radio_start();     // nRF24 RX: decode control frames → rc_cmd
-    safety_start();    // arm state, failsafe ladder, IWDG, motor kill
-    preflight_start(); // DISARMED self-test: sweep the control surfaces once
+    radio_start();  // nRF24 RX: decode control frames → rc_cmd
+    safety_start(); // arm state, failsafe ladder, IWDG, motor kill
+    // preflight_start();  // TEMP (step 15): control now owns the surfaces (it
+    // writes neutral when DISARMED), which overrides the preflight sweep.
+    // Re-enable under proper arm-state gating (DISARMED=preflight, ARMED=control).
 
     vTaskStartScheduler();
 
