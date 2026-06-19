@@ -82,8 +82,15 @@ DEPS    := $(OBJECTS:.o=.d)
 OPENOCD       := openocd
 OPENOCD_FLAGS := -f interface/stlink.cfg -f target/stm32f4x.cfg
 
+# ---- Serial monitor (debug UART, USART1 PA9) -------------------------------
+# Override on the command line if your adapter enumerates elsewhere, e.g.
+#   make flashtio SERIAL=/dev/tty.usbserial-XXXX
+TIO    := tio
+SERIAL ?= /dev/tty.usbserial-A50285BI
+BAUD   ?= 115200
+
 # ---- Top-level targets -----------------------------------------------------
-.PHONY: all bin hex size flash debug gdb clean distclean libopencm3 format format-check
+.PHONY: all bin hex size flash debug gdb tio flashtio clean distclean libopencm3 format format-check
 
 all: $(BUILD)/$(TARGET).elf bin hex size
 
@@ -120,6 +127,16 @@ flash: $(BUILD)/$(TARGET).elf
 
 debug:
 	$(OPENOCD) $(OPENOCD_FLAGS)
+
+# Open the serial monitor on the debug UART. Ctrl-T Q to quit; tio auto-reconnects
+# when the port drops, so it survives a reflash without restarting. We already
+# send CRLF, so no line-ending mapping is needed.
+tio:
+	$(TIO) -b $(BAUD) $(SERIAL)
+
+# Flash, then attach tio. Because tio auto-reconnects, you can also leave it
+# running and re-run `make flash` in another shell — no need to quit and relaunch.
+flashtio: flash tio
 
 # Attach GDB to a running `make debug` server.
 gdb: $(BUILD)/$(TARGET).elf

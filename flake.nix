@@ -24,12 +24,15 @@
           # python3 is required by libopencm3's `scripts/irq2nvic_h` codegen step.
           # clang-tools provides clang-format (pinned via the flake so `make
           # format` is reproducible) and the clangd used for IDE indexing.
+          # tio is the serial monitor for the debug UART (`make flashtio`); it
+          # auto-reconnects across reflashes.
           packages = with pkgs; [
             gcc-arm-embedded
             gnumake
             openocd
             python3
             clang-tools
+            tio
           ];
 
           shellHook = ''
@@ -37,6 +40,7 @@
             echo "  $(arm-none-eabi-gcc --version | head -n1)"
             echo "  make            - build firmware (build/lynx.elf, .bin, .hex)"
             echo "  make flash       - flash via OpenOCD + ST-Link v2"
+            echo "  make flashtio    - flash, then open the tio serial monitor"
             echo "  make debug       - start OpenOCD GDB server"
             echo "  make format      - clang-format src/ in place"
           '';
