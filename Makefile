@@ -60,7 +60,8 @@ LDLIBS := -lopencm3_stm32f4 -lm
 # ---- Sources ---------------------------------------------------------------
 SOURCES := $(wildcard $(SRC_DIR)/*.c) \
            $(wildcard $(SRC_DIR)/drivers/*.c) $(wildcard $(SRC_DIR)/drivers/*/*.c) \
-           $(wildcard $(SRC_DIR)/tasks/*.c) $(wildcard $(SRC_DIR)/tasks/*/*.c)
+           $(wildcard $(SRC_DIR)/tasks/*.c) $(wildcard $(SRC_DIR)/tasks/*/*.c) \
+           $(wildcard $(SRC_DIR)/proto/*.c)
 
 USE_FREERTOS ?= 1
 ifeq ($(USE_FREERTOS),1)
@@ -122,6 +123,29 @@ $(BUILD)/%.hex: $(BUILD)/%.elf
 size: $(BUILD)/$(TARGET).elf
 	$(SIZE) $<
 
+# ---- Ground transmitter (separate ELF for the second Blackpill) ------------
+# Bare-metal: reuses startup + clock/led/uart/nrf24/radio_proto, no FreeRTOS or
+# flight tasks. Objects share the same CFLAGS so they reuse the FC build tree.
+TX_TARGET  := lynx-tx
+TX_OBJECTS := $(BUILD)/src/startup.o \
+              $(BUILD)/src/drivers/clock/clock.o \
+              $(BUILD)/src/drivers/led/led.o \
+              $(BUILD)/src/drivers/uart/uart.o \
+              $(BUILD)/src/drivers/nrf24/nrf24.o \
+              $(BUILD)/src/proto/radio_proto.o \
+              $(BUILD)/groundstation/main.o
+
+.PHONY: tx flash-tx
+tx: $(BUILD)/$(TX_TARGET).elf
+$(BUILD)/$(TX_TARGET).elf: $(TX_OBJECTS) $(LDSCRIPT)
+	$(CC) $(LDFLAGS) $(TX_OBJECTS) $(LDLIBS) -o $@
+	$(SIZE) $@
+
+# Flash the transmitter board. With two ST-Links attached, OpenOCD picks the
+# first — flash one board at a time, or pass hla_serial to disambiguate.
+flash-tx: $(BUILD)/$(TX_TARGET).elf
+	$(OPENOCD) $(OPENOCD_FLAGS) -c "program $< verify reset exit"
+
 # ---- Flash / debug ---------------------------------------------------------
 flash: $(BUILD)/$(TARGET).elf
 	$(OPENOCD) $(OPENOCD_FLAGS) -c "program $< verify reset exit"
@@ -164,7 +188,8 @@ FORMAT_FILES := $(wildcard $(SRC_DIR)/*.c)           $(wildcard $(SRC_DIR)/*.h) 
                 $(wildcard $(SRC_DIR)/drivers/*.c)   $(wildcard $(SRC_DIR)/drivers/*.h) \
                 $(wildcard $(SRC_DIR)/drivers/*/*.c) $(wildcard $(SRC_DIR)/drivers/*/*.h) \
                 $(wildcard $(SRC_DIR)/tasks/*.c)     $(wildcard $(SRC_DIR)/tasks/*.h) \
-                $(wildcard $(SRC_DIR)/tasks/*/*.c)   $(wildcard $(SRC_DIR)/tasks/*/*.h)
+                $(wildcard $(SRC_DIR)/tasks/*/*.c)   $(wildcard $(SRC_DIR)/tasks/*/*.h) \
+                $(wildcard $(SRC_DIR)/proto/*.c)     $(wildcard $(SRC_DIR)/proto/*.h)
 
 # Rewrite files in place to match .clang-format.
 format:

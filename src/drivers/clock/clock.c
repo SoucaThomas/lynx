@@ -46,3 +46,10 @@ void delay_ms(uint32_t ms) {
     while ((dwt_read_cycle_counter() - start) < cycles) {
     }
 }
+
+void delay_us(uint32_t us) {
+    uint32_t cycles = us * (rcc_ahb_frequency / 1000000u);
+    uint32_t start = dwt_read_cycle_counter();
+    while ((dwt_read_cycle_counter() - start) < cycles) {
+    }
+}

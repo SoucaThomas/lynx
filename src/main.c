@@ -12,6 +12,7 @@
 #include "tasks/control/control.h"
 #include "tasks/imu/imu_sampler.h"
 #include "tasks/preflight/preflight.h"
+#include "tasks/radio/radio.h"
 
 // The single definition of the global state the extern in shared_state.h refers to
 shared_state_t g_state;
@@ -45,6 +46,7 @@ int main(void) {
 
     task_imu_sampler_start();
     control_start();
+    radio_start();     // nRF24 RX: decode control frames → rc_cmd
     preflight_start(); // DISARMED self-test: sweep the control surfaces once
 
     vTaskStartScheduler();
