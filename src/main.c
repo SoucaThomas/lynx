@@ -5,6 +5,7 @@
 #include "drivers/clock/clock.h"
 #include "drivers/imu/imu.h"
 #include "drivers/led/led.h"
+#include "drivers/nrf24/nrf24.h"
 #include "drivers/pwm/pwm.h"
 #include "drivers/uart/uart.h"
 #include "shared_state.h"
@@ -34,6 +35,11 @@ int main(void) {
     printu(C_YELLOW "calibrating gyro — hold still" C_RESET "\n");
     imu_calibrate_gyro();
     printu(C_GREEN "gyro calibrated" C_RESET "\n");
+
+    // Radio bring-up: STATUS register is the nRF24's WHO_AM_I.
+    nrf24_status_t nrf = nrf24_init();
+    printu("nrf24 STATUS 0x%x %s\n", nrf24_read_reg(NRF24_REG_STATUS),
+           nrf == NRF24_OK ? C_GREEN "(ok)" C_RESET : C_RED "(BAD, expect 0xe)" C_RESET);
 
     shared_state_init();
 
