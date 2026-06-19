@@ -26,6 +26,22 @@ static void nrf24_write_regs(uint8_t reg, const uint8_t *buf, uint8_t len) {
     csn_high();
 }
 
+// Enable ACK-payload + dynamic-payload. Some nRF24L01+ clones (and the non-plus
+// chip) ignore FEATURE/DYNPD writes until the legacy ACTIVATE command is sent —
+// so write, verify, and ACTIVATE-then-rewrite if it didn't take.
+static void nrf24_enable_features(void) {
+    nrf24_write_reg(NRF24_REG_FEATURE, 0x06);
+    nrf24_write_reg(NRF24_REG_DYNPD, 0x01);
+    if (nrf24_read_reg(NRF24_REG_FEATURE) != 0x06) {
+        csn_low();
+        spi_xfer(NRF24_SPI, 0x50); // ACTIVATE
+        spi_xfer(NRF24_SPI, 0x73);
+        csn_high();
+        nrf24_write_reg(NRF24_REG_FEATURE, 0x06);
+        nrf24_write_reg(NRF24_REG_DYNPD, 0x01);
+    }
+}
+
 uint8_t nrf24_read_reg(uint8_t reg) {
     csn_low();
     spi_xfer(NRF24_SPI, NRF24_CMD_R_REGISTER | reg); // returns STATUS, ignored
@@ -77,15 +93,16 @@ nrf24_status_t nrf24_init(void) {
 void nrf24_config_rx(const uint8_t addr[NRF24_ADDR_LEN]) {
     ce_low(); // configure in standby
 
-    nrf24_write_reg(NRF24_REG_EN_AA, 0x01);      // auto-ACK pipe 0
-    nrf24_write_reg(NRF24_REG_EN_RXADDR, 0x01);  // pipe 0 open
-    nrf24_write_reg(NRF24_REG_SETUP_AW, 0x03);   // 5-byte addresses
-    nrf24_write_reg(NRF24_REG_SETUP_RETR, 0x13); // 500 µs, 3 retransmits
-    nrf24_write_reg(NRF24_REG_RF_CH, 108);       // 2.508 GHz
-    nrf24_write_reg(NRF24_REG_RF_SETUP, 0x26);   // 250 kbps, PA HIGH
+    nrf24_write_reg(NRF24_REG_EN_AA, 0x01);     // auto-ACK pipe 0
+    nrf24_write_reg(NRF24_REG_EN_RXADDR, 0x01); // pipe 0 open
+    nrf24_write_reg(NRF24_REG_SETUP_AW, 0x03);  // 5-byte addresses
+    nrf24_write_reg(
+        NRF24_REG_SETUP_RETR,
+        0x53); // ARD 1500 us: a 32-byte ACK payload at 250 kbps needs > 500 us to return
+    nrf24_write_reg(NRF24_REG_RF_CH, 108);     // 2.508 GHz
+    nrf24_write_reg(NRF24_REG_RF_SETUP, 0x26); // 250 kbps, PA HIGH
     nrf24_write_reg(NRF24_REG_RX_PW_P0, NRF24_PAYLOAD);
-    nrf24_write_reg(NRF24_REG_FEATURE, 0x06); // ACK payload + dynamic payload
-    nrf24_write_reg(NRF24_REG_DYNPD, 0x01);   // dynamic payload pipe 0
+    nrf24_enable_features(); // ACK payload + dynamic payload (clone-safe)
 
     // RX pipe 0 address must match the TX address for auto-ACK.
     nrf24_write_regs(NRF24_REG_RX_ADDR_P0, addr, NRF24_ADDR_LEN);
@@ -107,11 +124,12 @@ void nrf24_config_tx(const uint8_t addr[NRF24_ADDR_LEN]) {
     nrf24_write_reg(NRF24_REG_EN_AA, 0x01);
     nrf24_write_reg(NRF24_REG_EN_RXADDR, 0x01); // pipe 0 receives the ACK
     nrf24_write_reg(NRF24_REG_SETUP_AW, 0x03);
-    nrf24_write_reg(NRF24_REG_SETUP_RETR, 0x13);
+    nrf24_write_reg(
+        NRF24_REG_SETUP_RETR,
+        0x53); // ARD 1500 us: a 32-byte ACK payload at 250 kbps needs > 500 us to return
     nrf24_write_reg(NRF24_REG_RF_CH, 108);
     nrf24_write_reg(NRF24_REG_RF_SETUP, 0x26);
-    nrf24_write_reg(NRF24_REG_FEATURE, 0x06);
-    nrf24_write_reg(NRF24_REG_DYNPD, 0x01);
+    nrf24_enable_features(); // ACK payload + dynamic payload (clone-safe)
 
     // TX address, and pipe-0 RX address must match it for auto-ACK.
     nrf24_write_regs(NRF24_REG_TX_ADDR, addr, NRF24_ADDR_LEN);
@@ -144,7 +162,7 @@ bool nrf24_transmit(const uint8_t *buf, uint8_t len) {
     if (status & NRF24_STATUS_MAX_RT) {
         nrf24_cmd(NRF24_CMD_FLUSH_TX); // payload is not auto-removed on MAX_RT
     }
-    nrf24_get_clear_irq();
+    nrf24_write_reg(NRF24_REG_STATUS, NRF24_STATUS_TX_DS | NRF24_STATUS_MAX_RT);
     return (status & NRF24_STATUS_TX_DS) != 0;
 }
 

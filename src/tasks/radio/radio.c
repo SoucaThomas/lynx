@@ -5,7 +5,6 @@
 #include "task.h"
 
 #include "drivers/nrf24/nrf24.h"
-#include "drivers/uart/uart.h"
 #include "proto/radio_proto.h"
 #include "shared_state.h"
 
@@ -16,6 +15,8 @@
 
 #define RADIO_STACK_WORDS (configMINIMAL_STACK_SIZE * 2) // printu + frame buffer
 #define RADIO_PRIORITY    (tskIDLE_PRIORITY + 5)
+
+#define DEG_PER_RAD 57.2957795f
 
 static SemaphoreHandle_t nrf24_irq_sem;
 
@@ -53,9 +54,23 @@ static void handle_frame(const uint8_t *buf) {
 
     g_state.last_pkt_tick = xTaskGetTickCount(); // atomic 32-bit write
 
-    // Bring-up: print the raw stick values (removed before tuning flights).
-    printu("rx seq %u thr %d roll %d pitch %d yaw %d arm %u\n", f->seq, f->throttle, f->roll,
-           f->pitch, f->yaw, f->arm);
+    state_est_t est = ss_get_state_est();
+    arm_state_t arm;
+    failsafe_mode_t fs;
+    ss_get_arm_fs(&arm, &fs);
+
+    nrf_telem_frame_t t = {0};
+    t.header = RADIO_HEADER_TELEM;
+    t.seq = f->seq;
+    t.roll_cdeg = (int16_t)(est.roll_rad * DEG_PER_RAD * 100.0f);
+    t.pitch_cdeg = (int16_t)(est.pitch_rad * DEG_PER_RAD * 100.0f);
+    t.yaw_cdeg = (int16_t)(est.yaw_rad * DEG_PER_RAD * 100.0f);
+    t.batt_mv = g_state.batt_mv;
+    t.arm_state = (uint8_t)arm;
+    t.failsafe = (uint8_t)fs;
+    t.num_sats = 0;
+    t.crc = radio_crc16((const uint8_t *)&t, offsetof(nrf_telem_frame_t, crc));
+    nrf24_write_ack_payload((const uint8_t *)&t, sizeof(t));
 }
 
 static void radio_task(void *arg) {

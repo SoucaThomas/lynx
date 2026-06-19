@@ -39,9 +39,21 @@ int main(void) {
         f.mode = 0;
         f.crc = radio_crc16((const uint8_t *)&f, offsetof(nrf_ctrl_frame_t, crc));
 
-        bool ack = nrf24_transmit((const uint8_t *)&f, sizeof(f));
-        if (ack) {
-            led_toggle(); // LED blinks only while the FC is receiving + ACKing
+        if (nrf24_transmit((const uint8_t *)&f, sizeof(f))) {
+            led_toggle(); // toggles only while the FC is receiving + ACKing
+
+            // The FC's telemetry rides back as the ACK payload (sets RX_DR).
+            if (nrf24_read_reg(NRF24_REG_STATUS) & NRF24_STATUS_RX_DR) {
+                uint8_t buf[NRF24_PAYLOAD];
+                nrf24_read_payload(buf, NRF24_PAYLOAD);
+                nrf24_get_clear_irq();
+                const nrf_telem_frame_t *t = (const nrf_telem_frame_t *)buf;
+                if (t->header == RADIO_HEADER_TELEM &&
+                    radio_crc16(buf, offsetof(nrf_telem_frame_t, crc)) == t->crc) {
+                    printu("telem rpy %d %d %d cdeg  batt %u  arm %u  fs %u\n", t->roll_cdeg,
+                           t->pitch_cdeg, t->yaw_cdeg, t->batt_mv, t->arm_state, t->failsafe);
+                }
+            }
         }
         delay_ms(20); // 50 Hz
     }
