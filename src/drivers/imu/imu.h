@@ -35,6 +35,8 @@ void imu_write_reg(uint8_t reg, uint8_t val);
 
 void imu_read_sample(imu_sample_t *out);
 
+void imu_calibrate_gyro(void);
+
 void imu_enable_data_ready_int(void);
 
 #endif // IMU_H

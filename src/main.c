@@ -26,6 +26,11 @@ int main(void) {
             __asm__ volatile("bkpt 0");
     }
 
+    // Must run before the sampler owns the bus and while the board is still.
+    printu(C_YELLOW "calibrating gyro — hold still" C_RESET "\n");
+    imu_calibrate_gyro();
+    printu(C_GREEN "gyro calibrated" C_RESET "\n");
+
     shared_state_init();
 
     blink_start();

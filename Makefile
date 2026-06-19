@@ -54,7 +54,8 @@ LDFLAGS := $(ARCH_FLAGS) \
            -Wl,--no-warn-rwx-segments \
            -Wl,-Map=$(BUILD)/$(TARGET).map \
            -L$(OPENCM3_DIR)/lib
-LDLIBS := -lopencm3_stm32f4
+# -lm: the attitude filter uses sqrtf/atan2f/asinf (newlib libm).
+LDLIBS := -lopencm3_stm32f4 -lm
 
 # ---- Sources ---------------------------------------------------------------
 SOURCES := $(wildcard $(SRC_DIR)/*.c) \

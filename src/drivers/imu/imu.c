@@ -4,6 +4,8 @@
 #include <libopencm3/stm32/i2c.h>
 #include <libopencm3/stm32/rcc.h>
 
+static int16_t gyro_bias_x, gyro_bias_y, gyro_bias_z;
+
 imu_status_t imu_init(void) {
     rcc_periph_clock_enable(RCC_I2C1);
 
@@ -52,12 +54,33 @@ void imu_read_sample(imu_sample_t *out) {
     out->ay = (int16_t)((buf[2] << 8) | buf[3]);
     out->az = (int16_t)((buf[4] << 8) | buf[5]);
     // buf[6..7] = temperature — no field for it in imu_sample_t, skip.
-    out->gx = (int16_t)((buf[8] << 8) | buf[9]);
-    out->gy = (int16_t)((buf[10] << 8) | buf[11]);
-    out->gz = (int16_t)((buf[12] << 8) | buf[13]);
+    out->gx = (int16_t)((int16_t)((buf[8] << 8) | buf[9]) - gyro_bias_x);
+    out->gy = (int16_t)((int16_t)((buf[10] << 8) | buf[11]) - gyro_bias_y);
+    out->gz = (int16_t)((int16_t)((buf[12] << 8) | buf[13]) - gyro_bias_z);
 
     out->timestamp = 0; // TODO
 }
+
+void imu_calibrate_gyro(void) {
+    enum { N = 512 };
+    int32_t sx = 0, sy = 0, sz = 0;
+
+    // Read raw (bias zeroed) and average. The board must be still during this.
+    gyro_bias_x = 0;
+    gyro_bias_y = 0;
+    gyro_bias_z = 0;
+    for (int i = 0; i < N; i++) {
+        imu_sample_t s;
+        imu_read_sample(&s);
+        sx += s.gx;
+        sy += s.gy;
+        sz += s.gz;
+    }
+    gyro_bias_x = (int16_t)(sx / N);
+    gyro_bias_y = (int16_t)(sy / N);
+    gyro_bias_z = (int16_t)(sz / N);
+}
+
 void imu_enable_data_ready_int(void) {
     imu_write_reg(MPU6500_REG_INT_PIN_CFG, 0x10);
     imu_write_reg(MPU6500_REG_INT_ENABLE, 0x01);
