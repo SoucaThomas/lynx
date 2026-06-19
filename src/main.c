@@ -4,11 +4,12 @@
 #include "drivers/clock/clock.h"
 #include "drivers/imu/imu.h"
 #include "drivers/led/led.h"
+#include "drivers/pwm/pwm.h"
 #include "drivers/uart/uart.h"
 #include "shared_state.h"
-#include "tasks/blink.h"
 #include "tasks/control/control.h"
 #include "tasks/imu/imu_sampler.h"
+#include "tasks/preflight/preflight.h"
 
 // The single definition of the global state the extern in shared_state.h refers to
 shared_state_t g_state;
@@ -17,6 +18,7 @@ int main(void) {
     clock_init();
     led_init();
     uart_init();
+    pwm_init(); // early: drives throttle to minimum, surfaces neutral
     printu(C_BOLD C_GREEN "lynx boot" C_RESET "\n");
 
     if (imu_init() != IMU_OK) {
@@ -33,9 +35,9 @@ int main(void) {
 
     shared_state_init();
 
-    blink_start();
     task_imu_sampler_start();
     control_start();
+    preflight_start(); // DISARMED self-test: sweep the control surfaces once
 
     vTaskStartScheduler();
 
