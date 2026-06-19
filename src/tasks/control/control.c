@@ -5,7 +5,7 @@
 #include "semphr.h"
 #include "task.h"
 
-#include "drivers/imu/imu.h" // scale constants
+#include "drivers/imu/imu.h"
 #include "shared_state.h"
 
 // Float math + libm (atan2f/asinf) needs more headroom than the minimal stack.
@@ -35,7 +35,6 @@ static void control_task(void *arg) {
         s = g_state.imu_sample;
         xSemaphoreGive(g_state.imu_sample_mutex);
 
-        // Raw counts → physical units (scale constants from imu.h).
         float gx = (float)s.gx / MPU6500_GYRO_LSB_PER_DPS * DPS_TO_RADS;
         float gy = (float)s.gy / MPU6500_GYRO_LSB_PER_DPS * DPS_TO_RADS;
         float gz = (float)s.gz / MPU6500_GYRO_LSB_PER_DPS * DPS_TO_RADS;
@@ -64,7 +63,7 @@ static void control_task(void *arg) {
         est.yaw_rate_rads = gz;
         ss_set_state_est(&est);
 
-        // TODO: rate/attitude PID → mixer → pwm_write_surfaces().
+        // TODO: rate/attitude PID → control_surface_t → mixer_write().
         loops++;
     }
 }
