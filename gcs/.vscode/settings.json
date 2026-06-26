@@ -1,0 +1,12 @@
+{
+  // Use clangd as the only C/C++ language server for the ground station.
+  // The Microsoft C/C++ extension's IntelliSense engine is turned off so the
+  // two don't both produce (often conflicting) diagnostics. clangd reads
+  // compile_commands.json (symlinked at the gcs/ root → build/).
+  "C_Cpp.intelliSenseEngine": "disabled",
+  "clangd.arguments": [
+    "--background-index",
+    "--header-insertion=never",
+    "--clang-tidy"
+  ]
+}

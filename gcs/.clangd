@@ -1,0 +1,6 @@
+# whisker/whisker.hpp provides the Whisker:: globals and Box/Text/theme()
+# helpers used throughout — clangd's include-cleaner can't see that through the
+# macros and reports it as unused. Turn the check off for this project.
+Diagnostics:
+  UnusedIncludes: None
+  MissingIncludes: None

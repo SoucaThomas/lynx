@@ -1,0 +1,9 @@
+# Native build output
+/build/
+compile_commands.json
+
+# Screenshot artifacts (--shot)
+gcs.png
+
+# OS
+.DS_Store
