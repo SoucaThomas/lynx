@@ -1,13 +1,34 @@
+#include <cstring>
+#include <memory>
+
 #include "raylib.h"
 
 #include "whisker/whisker.hpp"
 
 #include "app.hpp"
+#include "link.hpp"
 #include "render_raylib.hpp"
 #include "ui/ui.hpp"
 
-int main() {
+int main(int argc, char **argv) {
     using namespace Whisker;
+
+    // Open the real link if --serial <port> is given; otherwise simulate.
+    const char *serial_path = nullptr;
+    for (int i = 1; i < argc; i++)
+        if (std::strcmp(argv[i], "--serial") == 0 && i + 1 < argc)
+            serial_path = argv[++i];
+
+    std::unique_ptr<gcs::Link> link;
+    if (serial_path) {
+        auto sl = std::make_unique<gcs::SerialLink>(serial_path);
+        if (sl->ok())
+            link = std::move(sl);
+        else
+            TraceLog(LOG_WARNING, "serial open failed (%s) — using simulator", serial_path);
+    }
+    if (!link)
+        link = std::make_unique<gcs::SimLink>();
 
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT);
     InitWindow(1200, 780, "Lynx Ground Station");
@@ -19,6 +40,22 @@ int main() {
 
     while (!WindowShouldClose()) {
         set_theme(gcs::theme_for(state.theme));
+
+        // Pump the link: read telemetry in, push the latest control out.
+        double now = GetTime();
+        link->poll(now, state.tel);
+        state.link_state = link->state();
+        state.pkt_rate = link->packet_rate();
+        state.crc_fails = link->crc_fails();
+        state.link_name = link->name();
+
+        gcs::Control c;
+        c.throttle = state.throttle;
+        c.arm = state.armed;
+        c.mode = (std::uint8_t)state.flight_mode;
+        // roll/pitch/yaw come from the PS5 controller (issue #3); a steady-rate
+        // sender replaces this per-frame send in issue #4.
+        link->send(c);
 
         g_mouse = Vec2{GetMousePosition().x, GetMousePosition().y};
         g_mouse_down = IsMouseButtonDown(MOUSE_BUTTON_LEFT);

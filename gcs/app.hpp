@@ -4,12 +4,21 @@
 
 #include "whisker/whisker.hpp"
 
+#include "link.hpp"
+
 namespace gcs {
 
 enum class Page { Flight, Settings };
 
 struct AppState {
     Page page = Page::Flight;
+
+    // Live link + telemetry (main.cpp polls the Link each frame into here).
+    Telemetry tel;
+    LinkState link_state = LinkState::Disconnected;
+    float pkt_rate = 0;       // Hz
+    unsigned crc_fails = 0;   // bad-CRC frames seen on the link
+    const char *link_name = "—";
 
     // Appearance
     int theme = 0;                // index into kThemeNames / theme_for()

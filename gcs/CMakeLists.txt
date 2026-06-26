@@ -21,9 +21,13 @@ FetchContent_Declare(raylib
   GIT_TAG 5.5)
 FetchContent_MakeAvailable(raylib)
 
-add_executable(lynx-gcs main.cpp)
+add_executable(lynx-gcs
+  main.cpp
+  ${LYNX_ROOT}/src/proto/radio_proto.c) # shared wire structs + CRC with the FC
 
-# gcs/ on the include path so headers can #include "app.hpp" / "ui/ui.hpp"
-# regardless of which subdirectory they live in.
-target_include_directories(lynx-gcs PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+# gcs/ so headers can #include "app.hpp" / "ui/ui.hpp" from any subdirectory;
+# src/ so we can pull in proto/radio_proto.h directly (shared with the firmware).
+target_include_directories(lynx-gcs PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}
+  ${LYNX_ROOT}/src)
 target_link_libraries(lynx-gcs PRIVATE whisker::whisker raylib)

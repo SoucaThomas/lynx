@@ -1,10 +1,24 @@
 #pragma once
 
+#include <cstdarg>
+#include <cstdio>
+#include <string>
+
 #include "whisker/whisker.hpp"
 
 #include "app.hpp"
 
 namespace gcs {
+
+// printf into a std::string, for short readout labels.
+inline std::string fmt(const char *f, ...) {
+    char buf[96];
+    va_list ap;
+    va_start(ap, f);
+    std::vsnprintf(buf, sizeof(buf), f, ap);
+    va_end(ap);
+    return std::string(buf);
+}
 
 inline void Title(const char *text) {
     using namespace Whisker;
@@ -19,15 +33,21 @@ inline void FieldLabel(const char *text) {
 
 inline void FlightScreen(AppState &s) {
     using namespace Whisker;
+    bool live = s.link_state == LinkState::Connected;
+    std::string roll = live ? fmt("%.1f°", s.tel.roll_deg) : "—";
+    std::string pitch = live ? fmt("%.1f°", s.tel.pitch_deg) : "—";
+    std::string head = live ? fmt("%.0f°", s.tel.yaw_deg) : "—";
+    std::string batt = live ? fmt("%.2f V", s.tel.batt_v) : "—";
+
     Box({.axis = Axis::Column, .gap = 16, .grow = 1}, [&] {
         Title("Flight");
 
-        // Telemetry readouts — placeholders until the radio link is wired up.
+        // Live telemetry from the FC (placeholder dashes until the link is up).
         Box({.axis = Axis::Row, .gap = 14, .basis = 92, .grow = 0}, [&] {
-            Stat("ROLL", "—");
-            Stat("PITCH", "—");
-            Stat("HEADING", "—");
-            Stat("BATTERY", "—");
+            Stat("ROLL", roll.c_str());
+            Stat("PITCH", pitch.c_str());
+            Stat("HEADING", head.c_str());
+            Stat("BATTERY", batt.c_str());
         });
 
         // Control inputs the GUI owns and will push to the vehicle.
@@ -47,7 +67,25 @@ inline void FlightScreen(AppState &s) {
             TabBar(s.flight_mode, modes, 3);
         });
 
-        Alert("No link", "Telemetry appears here once the radio is connected.", theme().warning);
+        // Link status reflects the live connection state.
+        std::string status = fmt("%s · %.0f Hz · seq %u", s.link_name, s.pkt_rate,
+                                 (unsigned)s.tel.seq);
+        switch (s.link_state) {
+        case LinkState::Connected:
+            Alert("Link up", status.c_str(), theme().success);
+            break;
+        case LinkState::Stale:
+            Alert("Link stale", "No telemetry for >0.5 s — check the radio.",
+                  theme().danger);
+            break;
+        case LinkState::Connecting:
+            Alert("Connecting", "Port open, waiting for telemetry…", theme().warning);
+            break;
+        case LinkState::Disconnected:
+            Alert("No link", "Running on the simulator (no serial port).",
+                  theme().warning);
+            break;
+        }
     });
 }
 
