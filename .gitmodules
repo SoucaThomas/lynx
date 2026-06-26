@@ -4,3 +4,6 @@
 [submodule "third_party/FreeRTOS-Kernel"]
 	path = third_party/FreeRTOS-Kernel
 	url = https://github.com/FreeRTOS/FreeRTOS-Kernel
+[submodule "third_party/whisker"]
+	path = third_party/whisker
+	url = https://github.com/SoucaThomas/whisker
