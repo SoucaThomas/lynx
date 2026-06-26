@@ -11,12 +11,43 @@ inline void Title(const char *text) {
     Box({.basis = 32, .grow = 0}, [&] { Text(text, {.size = 24, .color = theme().text}); });
 }
 
+// A small label above a widget, used to caption the controls below.
+inline void FieldLabel(const char *text) {
+    using namespace Whisker;
+    Box({.basis = 16, .grow = 0}, [&] { Text(text, {.size = 13, .color = theme().text_muted}); });
+}
+
 inline void FlightScreen(AppState &s) {
     using namespace Whisker;
-    (void)s;
     Box({.axis = Axis::Column, .gap = 16, .grow = 1}, [&] {
         Title("Flight");
-        // TODO: attitude, throttle, link status, controller readout…
+
+        // Telemetry readouts — placeholders until the radio link is wired up.
+        Box({.axis = Axis::Row, .gap = 14, .basis = 92, .grow = 0}, [&] {
+            Stat("ROLL", "—");
+            Stat("PITCH", "—");
+            Stat("HEADING", "—");
+            Stat("BATTERY", "—");
+        });
+
+        // Control inputs the GUI owns and will push to the vehicle.
+        Section("CONTROL", [&] {
+            FieldLabel("Throttle");
+            Slider(s.throttle, 0.0f, 1.0f);
+
+            Box({.axis = Axis::Row, .basis = 30, .grow = 0}, [&] {
+                Box({.justify = Justify::Center, .grow = 1}, [&] {
+                    Box({.basis = 16, .grow = 0},
+                        [&] { Text("Armed", {.size = 14, .color = theme().text}); });
+                });
+                Switch(s.armed);
+            });
+
+            const char *modes[] = {"MANUAL", "STABILIZE", "AUTO"};
+            TabBar(s.flight_mode, modes, 3);
+        });
+
+        Alert("No link", "Telemetry appears here once the radio is connected.", theme().warning);
     });
 }
 
@@ -25,17 +56,34 @@ inline void SettingsScreen(AppState &s) {
     Box({.axis = Axis::Column, .gap = 16, .grow = 1}, [&] {
         Title("Settings");
 
-        // Theme: label + dropdown. main.cpp applies s.theme via theme_for().
-        Box({.axis = Axis::Row, .gap = 16, .basis = 36, .grow = 0}, [&] {
-            Box({.justify = Justify::Center, .basis = 120, .grow = 0}, [&] {
-                Box({.basis = 16, .grow = 0}, [&] {
-                    Text("Theme", {.size = 14, .color = theme().text_muted});
+        Section("APPEARANCE", [&] {
+            Box({.axis = Axis::Row, .gap = 16, .basis = 36, .grow = 0}, [&] {
+                Box({.justify = Justify::Center, .basis = 140, .grow = 0}, [&] {
+                    Box({.basis = 16, .grow = 0},
+                        [&] { Text("Theme", {.size = 14, .color = theme().text}); });
                 });
+                Dropdown(s.theme_menu_open, s.theme, kThemeNames, kThemeCount);
             });
-            Dropdown(s.theme_menu_open, s.theme, kThemeNames, kThemeCount);
         });
 
-        // TODO: serial port, controller mapping, deadzone/expo…
+        Section("LINK", [&] {
+            FieldLabel("Serial port");
+            TextInput(s.serial_port, "/dev/tty.usbserial-…");
+
+            Box({.basis = 6, .grow = 0}, [&] {}); // spacer
+            FieldLabel("Telemetry rate");
+            Box({.axis = Axis::Row, .gap = 24, .basis = 28, .grow = 0}, [&] {
+                Radio(s.telem_rate, 0, "25 Hz");
+                Radio(s.telem_rate, 1, "50 Hz");
+                Radio(s.telem_rate, 2, "100 Hz");
+            });
+        });
+
+        Section("CONTROLLER", [&] {
+            FieldLabel("Stick deadzone");
+            Slider(s.deadzone, 0.0f, 0.3f);
+            Checkbox(s.invert_pitch, "Invert pitch axis");
+        });
     });
 }
 

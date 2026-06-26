@@ -13,12 +13,13 @@ int main() {
     InitWindow(1200, 780, "Lynx Ground Station");
     SetTargetFPS(120);
 
-    set_theme(gcs::theme_default());
     RaylibRender render;
 
     gcs::AppState state;
 
     while (!WindowShouldClose()) {
+        set_theme(gcs::theme_for(state.theme));
+
         g_mouse = Vec2{GetMousePosition().x, GetMousePosition().y};
         g_mouse_down = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
         g_time = (float)GetTime();
@@ -26,6 +27,12 @@ int main() {
             input_char(cp);
         if (IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE))
             input_backspace();
+        if (IsKeyPressed(KEY_LEFT) || IsKeyPressedRepeat(KEY_LEFT))
+            input_left();
+        if (IsKeyPressed(KEY_RIGHT) || IsKeyPressedRepeat(KEY_RIGHT))
+            input_right();
+        if (IsKeyPressed(KEY_DELETE) || IsKeyPressedRepeat(KEY_DELETE))
+            input_delete();
         if (IsKeyPressed(KEY_ESCAPE))
             blur();
 
