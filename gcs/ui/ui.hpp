@@ -22,9 +22,19 @@ inline void FlightScreen(AppState &s) {
 
 inline void SettingsScreen(AppState &s) {
     using namespace Whisker;
-    (void)s;
     Box({.axis = Axis::Column, .gap = 16, .grow = 1}, [&] {
         Title("Settings");
+
+        // Theme: label + dropdown. main.cpp applies s.theme via theme_for().
+        Box({.axis = Axis::Row, .gap = 16, .basis = 36, .grow = 0}, [&] {
+            Box({.justify = Justify::Center, .basis = 120, .grow = 0}, [&] {
+                Box({.basis = 16, .grow = 0}, [&] {
+                    Text("Theme", {.size = 14, .color = theme().text_muted});
+                });
+            });
+            Dropdown(s.theme_menu_open, s.theme, kThemeNames, kThemeCount);
+        });
+
         // TODO: serial port, controller mapping, deadzone/expo…
     });
 }
