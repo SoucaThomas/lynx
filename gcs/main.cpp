@@ -6,6 +6,7 @@
 #include "whisker/whisker.hpp"
 
 #include "app.hpp"
+#include "controller.hpp"
 #include "link.hpp"
 #include "render_raylib.hpp"
 #include "ui/ui.hpp"
@@ -37,12 +38,40 @@ int main(int argc, char **argv) {
     RaylibRender render;
 
     gcs::AppState state;
+    gcs::ControllerConfig cfg = gcs::default_ps5();
+    gcs::Gamepad pad;
+    double last_now = -1;
+    bool prev_pad = false;
 
     while (!WindowShouldClose()) {
         set_theme(gcs::theme_for(state.theme));
 
-        // Pump the link: read telemetry in, push the latest control out.
         double now = GetTime();
+        float dt = last_now < 0 ? 0.0f : (float)(now - last_now);
+        last_now = now;
+
+        // Read the controller
+        pad.read(cfg, dt);
+        state.pad_present = pad.present;
+        state.ctl_roll = pad.roll;
+        state.ctl_pitch = pad.pitch;
+        state.ctl_yaw = pad.yaw;
+        if (prev_pad && !pad.present)
+            state.armed = false; // controller unplugged mid-flight → disarm
+        prev_pad = pad.present;
+        if (pad.present) {
+            state.throttle = pad.throttle; // drives the UI slider too
+            if (pad.mode_cycle)
+                state.flight_mode = (state.flight_mode + 1) % 3;
+            if (pad.arm)
+                state.armed = !state.armed; // TODO(#5): route via on-screen confirm
+            if (pad.kill) {
+                state.killed = true; // latched
+                state.armed = false;
+            }
+        }
+
+        // Pump the link: read telemetry in, push the latest control out.
         link->poll(now, state.tel);
         state.link_state = link->state();
         state.pkt_rate = link->packet_rate();
@@ -50,11 +79,14 @@ int main(int argc, char **argv) {
         state.link_name = link->name();
 
         gcs::Control c;
+        c.roll = state.ctl_roll;
+        c.pitch = state.ctl_pitch;
+        c.yaw = state.ctl_yaw;
         c.throttle = state.throttle;
         c.arm = state.armed;
+        c.kill = state.killed;
         c.mode = (std::uint8_t)state.flight_mode;
-        // roll/pitch/yaw come from the PS5 controller (issue #3); a steady-rate
-        // sender replaces this per-frame send in issue #4.
+        // A steady-rate sender replaces this per-frame send in issue #4.
         link->send(c);
 
         g_mouse = Vec2{GetMousePosition().x, GetMousePosition().y};

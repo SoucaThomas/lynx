@@ -27,7 +27,12 @@ struct AppState {
     // Flight controls — GUI-owned, will feed the radio link once it's wired.
     float throttle = 0.0f; // 0..1
     bool armed = false;
+    bool killed = false; // kill latched (controller Triangle or link failsafe)
     int flight_mode = 0; // 0 MANUAL, 1 STABILIZE, 2 AUTO
+
+    // Controller outputs (main.cpp owns the Gamepad; these mirror it for the UI).
+    float ctl_roll = 0, ctl_pitch = 0, ctl_yaw = 0; // -1..1
+    bool pad_present = false;
 
     // Settings
     std::string serial_port = "/dev/tty.usbserial";

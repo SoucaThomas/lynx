@@ -67,23 +67,38 @@ inline void FlightScreen(AppState &s) {
             TabBar(s.flight_mode, modes, 3);
         });
 
+        Section("CONTROLLER", [&] {
+            FieldLabel(s.pad_present ? "Gamepad connected" : "No gamepad — UI/keyboard fallback");
+            auto stick = [&](const char *name, float v01) {
+                Box({.axis = Axis::Row, .gap = 12, .basis = 22, .grow = 0}, [&] {
+                    Box({.justify = Justify::Center, .basis = 74, .grow = 0}, [&] {
+                        Box({.basis = 14, .grow = 0},
+                            [&] { Text(name, {.size = 12, .color = theme().text_muted}); });
+                    });
+                    Box({.justify = Justify::Center, .grow = 1}, [&] { Progress(v01); });
+                });
+            };
+            stick("ROLL", (s.ctl_roll + 1.0f) / 2.0f);
+            stick("PITCH", (s.ctl_pitch + 1.0f) / 2.0f);
+            stick("YAW", (s.ctl_yaw + 1.0f) / 2.0f);
+            stick("THROTTLE", s.throttle);
+        });
+
         // Link status reflects the live connection state.
-        std::string status = fmt("%s · %.0f Hz · seq %u", s.link_name, s.pkt_rate,
-                                 (unsigned)s.tel.seq);
+        std::string status =
+            fmt("%s · %.0f Hz · seq %u", s.link_name, s.pkt_rate, (unsigned)s.tel.seq);
         switch (s.link_state) {
         case LinkState::Connected:
             Alert("Link up", status.c_str(), theme().success);
             break;
         case LinkState::Stale:
-            Alert("Link stale", "No telemetry for >0.5 s — check the radio.",
-                  theme().danger);
+            Alert("Link stale", "No telemetry for >0.5 s — check the radio.", theme().danger);
             break;
         case LinkState::Connecting:
             Alert("Connecting", "Port open, waiting for telemetry…", theme().warning);
             break;
         case LinkState::Disconnected:
-            Alert("No link", "Running on the simulator (no serial port).",
-                  theme().warning);
+            Alert("No link", "Running on the simulator (no serial port).", theme().warning);
             break;
         }
     });
