@@ -1,8 +1,10 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdarg>
 #include <cstdio>
 #include <string>
+#include <vector>
 
 #include "whisker/whisker.hpp"
 
@@ -124,7 +126,22 @@ inline void SettingsScreen(AppState &s) {
 
         Section("LINK", [&] {
             FieldLabel("Serial port");
-            TextInput(s.serial_port, "/dev/tty.usbserial-…");
+            std::vector<std::string> ports = list_serial_ports();
+            // Keep the saved port visible even if it's unplugged right now.
+            if (!s.serial_port.empty() &&
+                std::find(ports.begin(), ports.end(), s.serial_port) == ports.end())
+                ports.insert(ports.begin(), s.serial_port);
+            if (ports.empty()) {
+                FieldLabel("(no serial ports detected)");
+            } else {
+                if (s.port_sel >= (int)ports.size())
+                    s.port_sel = 0;
+                std::vector<const char *> names;
+                for (const std::string &p : ports)
+                    names.push_back(p.c_str());
+                Dropdown(s.port_menu_open, s.port_sel, names.data(), (int)names.size());
+                s.serial_port = ports[s.port_sel];
+            }
 
             Box({.basis = 6, .grow = 0}, [&] {}); // spacer
             FieldLabel("Telemetry rate");

@@ -39,6 +39,8 @@ struct AppState {
 
     // Settings
     std::string serial_port = "/dev/tty.usbserial";
+    int port_sel = 0; // dropdown index into list_serial_ports()
+    bool port_menu_open = false;
     int telem_rate = 1;     // 0 = 25 Hz, 1 = 50 Hz, 2 = 100 Hz
     float deadzone = 0.08f; // stick deadzone, 0..0.3
     bool invert_pitch = false;

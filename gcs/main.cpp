@@ -47,6 +47,14 @@ int main(int argc, char **argv) {
     state.serial_port = file_cfg.general.serial_port;
     state.telem_rate = file_cfg.general.telemetry_rate;
 
+    // Point the port dropdown at the saved port if it's currently present.
+    {
+        auto ports = gcs::list_serial_ports();
+        for (int i = 0; i < (int)ports.size(); i++)
+            if (ports[i] == state.serial_port)
+                state.port_sel = i;
+    }
+
     for (int i = 0; i < (int)state.themes.size(); i++)
         if (state.themes[i].name == file_cfg.general.theme)
             state.theme = i;
