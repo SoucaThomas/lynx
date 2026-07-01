@@ -115,7 +115,10 @@ inline void SettingsScreen(AppState &s) {
                     Box({.basis = 16, .grow = 0},
                         [&] { Text("Theme", {.size = 14, .color = theme().text}); });
                 });
-                Dropdown(s.theme_menu_open, s.theme, kThemeNames, kThemeCount);
+                std::vector<const char *> names;
+                for (const LoadedTheme &t : s.themes)
+                    names.push_back(t.name.c_str());
+                Dropdown(s.theme_menu_open, s.theme, names.data(), (int)names.size());
             });
         });
 

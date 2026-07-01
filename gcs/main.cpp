@@ -6,6 +6,7 @@
 #include "whisker/whisker.hpp"
 
 #include "app.hpp"
+#include "config/config.hpp"
 #include "controller.hpp"
 #include "link.hpp"
 #include "render_raylib.hpp"
@@ -14,11 +15,15 @@
 int main(int argc, char **argv) {
     using namespace Whisker;
 
-    // Open the real link if --serial <port> is given; otherwise simulate.
+    gcs::Config file_cfg = gcs::default_config();
+    gcs::load_config(file_cfg);
+
     const char *serial_path = nullptr;
     for (int i = 1; i < argc; i++)
         if (std::strcmp(argv[i], "--serial") == 0 && i + 1 < argc)
             serial_path = argv[++i];
+    if (!serial_path && !file_cfg.general.serial_port.empty())
+        serial_path = file_cfg.general.serial_port.c_str();
 
     std::unique_ptr<gcs::Link> link;
     if (serial_path) {
@@ -38,13 +43,21 @@ int main(int argc, char **argv) {
     RaylibRender render;
 
     gcs::AppState state;
-    gcs::ControllerConfig cfg = gcs::default_ps5();
+    state.themes = gcs::load_themes();
+    state.serial_port = file_cfg.general.serial_port;
+    state.telem_rate = file_cfg.general.telemetry_rate;
+
+    for (int i = 0; i < (int)state.themes.size(); i++)
+        if (state.themes[i].name == file_cfg.general.theme)
+            state.theme = i;
+    gcs::ControllerConfig cfg = file_cfg.controller;
     gcs::Gamepad pad;
     double last_now = -1;
     bool prev_pad = false;
 
     while (!WindowShouldClose()) {
-        set_theme(gcs::theme_for(state.theme));
+        if (!state.themes.empty())
+            set_theme(state.themes[state.theme].theme);
 
         double now = GetTime();
         float dt = last_now < 0 ? 0.0f : (float)(now - last_now);
@@ -139,6 +152,13 @@ int main(int argc, char **argv) {
 
         input_clear();
     }
+
+    if (!state.themes.empty())
+        file_cfg.general.theme = state.themes[state.theme].name;
+    file_cfg.general.serial_port = state.serial_port;
+    file_cfg.general.telemetry_rate = state.telem_rate;
+    file_cfg.controller = cfg;
+    gcs::save_config(file_cfg);
 
     CloseWindow();
     return 0;

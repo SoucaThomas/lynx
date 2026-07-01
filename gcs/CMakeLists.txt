@@ -21,8 +21,15 @@ FetchContent_Declare(raylib
   GIT_TAG 5.5)
 FetchContent_MakeAvailable(raylib)
 
+# nlohmann/json: header-only JSON for settings persistence.
+FetchContent_Declare(json
+  URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)
+FetchContent_MakeAvailable(json)
+
 add_executable(lynx-gcs
   main.cpp
+  config/config.cpp
+  themes/themes.cpp
   ${LYNX_ROOT}/src/proto/radio_proto.c) # shared wire structs + CRC with the FC
 
 # gcs/ so headers can #include "app.hpp" / "ui/ui.hpp" from any subdirectory;
@@ -30,4 +37,4 @@ add_executable(lynx-gcs
 target_include_directories(lynx-gcs PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}
   ${LYNX_ROOT}/src)
-target_link_libraries(lynx-gcs PRIVATE whisker::whisker raylib)
+target_link_libraries(lynx-gcs PRIVATE whisker::whisker raylib nlohmann_json::nlohmann_json)
